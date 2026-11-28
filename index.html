@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JARVIS OS</title>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -29,9 +30,7 @@ body{
  font-size:clamp(14px,3vw,24px);
  text-shadow:0 0 15px #00dfff;
 }
-.time{
- position:absolute;top:65px;left:20px;font-size:13px;
-}
+.time{position:absolute;top:65px;left:20px;font-size:13px}
 .system{
  position:absolute;top:65px;right:20px;
  font-size:11px;text-align:right;
@@ -66,26 +65,17 @@ body{
 @keyframes pulse{50%{transform:scale(1.12);filter:brightness(1.5)}}
 .side{
  position:absolute;top:35%;width:22%;font-size:10px;
- line-height:2;letter-spacing:1px;
- text-shadow:0 0 8px #00dfff;
+ line-height:2;letter-spacing:1px;text-shadow:0 0 8px #00dfff;
 }
 .left{left:12px}
 .right{right:12px;text-align:right}
-.line{
- height:2px;background:#00dfff;
- box-shadow:0 0 10px #00dfff;
- margin:7px 0;width:100%;
-}
+.line{height:2px;background:#00dfff;box-shadow:0 0 10px #00dfff;margin:7px 0;width:100%}
 .bottom{
  position:absolute;bottom:100px;left:50%;
  transform:translateX(-50%);
- text-align:center;font-size:11px;letter-spacing:3px;
- width:90%;
+ text-align:center;font-size:11px;letter-spacing:3px;width:90%;
 }
-.visualizer{
- display:flex;justify-content:center;align-items:center;
- gap:5px;height:35px;margin:8px;
-}
+.visualizer{display:flex;justify-content:center;align-items:center;gap:5px;height:35px;margin:8px}
 .visualizer span{
  width:3px;height:8px;background:#00dfff;
  box-shadow:0 0 8px #00dfff;
@@ -112,7 +102,11 @@ button{
  padding:10px 14px;font-size:17px;
 }
 button:active{background:#006b91}
-.status{color:#8af5ff}
+.status{
+ color:#8af5ff;
+ max-height:55px;overflow-y:auto;
+ overflow-wrap:anywhere;
+}
 @media(max-width:420px){
  .side{font-size:8px;width:20%}
  .core{width:65vw}
@@ -120,6 +114,7 @@ button:active{background:#006b91}
 }
 </style>
 </head>
+
 <body>
 <div class="hud">
  <div class="grid"></div>
@@ -167,7 +162,7 @@ button:active{background:#006b91}
  </div>
 
  <div class="controls">
-  <input id="message" placeholder="Speak to JARVIS...">
+  <input id="message" placeholder="Speak to JARVIS..." autocomplete="off">
   <button onclick="listen()">🎤</button>
   <button onclick="sendMessage()">➤</button>
  </div>
@@ -177,65 +172,129 @@ button:active{background:#006b91}
 const statusText=document.getElementById("status");
 const input=document.getElementById("message");
 
+const JARVIS_URL="https://jarvis-brain.wegziscoolz.workers.dev/";
+
+let jarvisHistory=[];
+let busy=false;
+
 function clock(){
  document.getElementById("clock").textContent=
  new Date().toLocaleTimeString();
 }
-setInterval(clock,1000);clock();
+setInterval(clock,1000);
+clock();
 
 function speak(text){
  if(!("speechSynthesis" in window))return;
+
  speechSynthesis.cancel();
- let utterance=new SpeechSynthesisUtterance(text);
+
+ const utterance=new SpeechSynthesisUtterance(text);
  utterance.lang="en-US";
  utterance.rate=1;
- utterance.onstart=()=>statusText.textContent="JARVIS SPEAKING";
- utterance.onend=()=>statusText.textContent="JARVIS AWAITING YOUR COMMAND";
+
+ utterance.onstart=()=>{
+  statusText.textContent="JARVIS SPEAKING";
+ };
+
+ utterance.onend=()=>{
+  statusText.textContent="JARVIS AWAITING YOUR COMMAND";
+ };
+
  speechSynthesis.speak(utterance);
 }
 
+async function sendMessage(){
+ const message=input.value.trim();
+
+ if(!message || busy)return;
+
+ input.value="";
+ busy=true;
+ statusText.textContent="JARVIS THINKING...";
+
+ try{
+  const response=await fetch(JARVIS_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    message:message,
+    history:jarvisHistory
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"AI connection failed");
+  }
+
+  if(!data.reply){
+   throw new Error("JARVIS returned an empty response");
+  }
+
+  const reply=data.reply;
+
+  jarvisHistory.push(
+   {role:"user",text:message},
+   {role:"model",text:reply}
+  );
+
+  jarvisHistory=jarvisHistory.slice(-12);
+
+  statusText.textContent=reply;
+  speak(reply);
+
+ }catch(error){
+  statusText.textContent="CONNECTION ERROR: "+error.message;
+ }finally{
+  busy=false;
+ }
+}
+
 function listen(){
- const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const Recognition=
+  window.SpeechRecognition||
+  window.webkitSpeechRecognition;
+
  if(!Recognition){
   statusText.textContent="VOICE INPUT NOT SUPPORTED";
   return;
  }
+
  const recognition=new Recognition();
+
  recognition.lang="en-US";
- recognition.onstart=()=>statusText.textContent="LISTENING...";
- recognition.onresult=e=>{
-  input.value=e.results[0][0].transcript;
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>{
+  statusText.textContent="LISTENING...";
+ };
+
+ recognition.onresult=(event)=>{
+  input.value=event.results[0][0].transcript;
   sendMessage();
  };
- recognition.onerror=()=>statusText.textContent="MICROPHONE ERROR";
+
+ recognition.onerror=()=>{
+  statusText.textContent="MICROPHONE ERROR";
+ };
+
+ recognition.onend=()=>{
+  if(statusText.textContent==="LISTENING..."){
+   statusText.textContent="JARVIS AWAITING YOUR COMMAND";
+  }
+ };
+
  recognition.start();
 }
 
-function sendMessage(){
- let message=input.value.trim();
- if(!message)return;
- let text=message.toLowerCase();
- let reply;
-
- if(text.includes("hello")||text.includes("hi"))
-  reply="Hello. JARVIS systems are online.";
- else if(text.includes("time"))
-  reply="The time is "+new Date().toLocaleTimeString();
- else if(text.includes("date"))
-  reply="Today is "+new Date().toLocaleDateString();
- else if(text.includes("your name"))
-  reply="I am JARVIS, your personal assistant.";
- else if(text.includes("how are you"))
-  reply="All systems operational. Thank you for asking.";
- else
-  reply="Command received. My artificial intelligence connection has not been configured yet.";
-
- input.value="";
- statusText.textContent=reply;
- speak(reply);
-}
-input.addEventListener("keydown",e=>{
- if(e.key==="Enter")sendMessage();
+input.addEventListener("keydown",event=>{
+ if(event.key==="Enter"){
+  sendMessage();
+ }
 });
 </script>
 </body>
