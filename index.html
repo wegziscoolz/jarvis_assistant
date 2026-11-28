@@ -4,41 +4,201 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#000000">
-
 <title>JARVIS OS</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html, body {
   margin: 0;
   width: 100%;
   height: 100%;
   background: #000;
+  font-family: Arial, sans-serif;
   overflow: hidden;
 }
 
-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-img {
-  display: block;
+.dashboard {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-</style>
 
+.clock {
+  position: fixed;
+  top: 15px;
+  right: 18px;
+  color: #00d9ff;
+  font-size: 20px;
+  text-shadow: 0 0 12px #00d9ff;
+}
+
+.controls {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 92%;
+  max-width: 550px;
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(0, 15, 30, 0.9);
+  border: 1px solid #00cfff;
+  border-radius: 14px;
+  box-shadow: 0 0 18px #007bff;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  font-size: 15px;
+}
+
+button {
+  background: #002d49;
+  color: #00eaff;
+  border: 1px solid #00cfff;
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-size: 17px;
+}
+
+.status {
+  position: fixed;
+  bottom: 85px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #00eaff;
+  font-size: 13px;
+  text-shadow: 0 0 10px #00cfff;
+  text-align: center;
+  width: 90%;
+}
+</style>
 </head>
 
 <body>
 
-<img src="./images%20(2).jpeg" alt="JARVIS Dashboard">
+<img class="dashboard"
+src="./images%20(2).jpeg"
+alt="JARVIS Dashboard">
+
+<div class="clock" id="clock"></div>
+
+<div class="status" id="status">
+JARVIS SYSTEM ONLINE
+</div>
+
+<div class="controls">
+<input id="message" placeholder="Talk to JARVIS...">
+<button onclick="listen()">🎤</button>
+<button onclick="sendMessage()">➤</button>
+</div>
+
+<script>
+const statusText = document.getElementById("status");
+const messageInput = document.getElementById("message");
+
+function updateClock() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString();
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    statusText.textContent = "Speech is not supported.";
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-US";
+  speech.rate = 1;
+
+  speechSynthesis.speak(speech);
+}
+
+function listen() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    statusText.textContent =
+      "Voice recognition is not supported in this browser.";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.interimResults = false;
+
+  statusText.textContent = "LISTENING...";
+
+  recognition.onresult = function(event) {
+    messageInput.value =
+      event.results[0][0].transcript;
+    sendMessage();
+  };
+
+  recognition.onerror = function() {
+    statusText.textContent = "MICROPHONE ERROR";
+  };
+
+  recognition.onend = function() {
+    if (statusText.textContent === "LISTENING...") {
+      statusText.textContent = "JARVIS SYSTEM ONLINE";
+    }
+  };
+
+  recognition.start();
+}
+
+function sendMessage() {
+  const message = messageInput.value.trim();
+
+  if (!message) return;
+
+  statusText.textContent = "PROCESSING...";
+
+  const text = message.toLowerCase();
+  let reply;
+
+  if (text.includes("hello") || text.includes("hi")) {
+    reply = "Hello. JARVIS is online.";
+  } else if (text.includes("time")) {
+    reply = "The time is " +
+      new Date().toLocaleTimeString();
+  } else if (text.includes("date")) {
+    reply = "Today is " +
+      new Date().toLocaleDateString();
+  } else if (text.includes("your name")) {
+    reply = "I am JARVIS, your personal assistant.";
+  } else {
+    reply = "I heard you say: " + message +
+      ". My AI connection has not been configured yet.";
+  }
+
+  statusText.textContent = reply;
+  speak(reply);
+  messageInput.value = "";
+}
+
+messageInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") sendMessage();
+});
+</script>
 
 </body>
 </html>
