@@ -169,130 +169,205 @@ button:active{background:#006b91}
 </div>
 
 <script>
-const statusText=document.getElementById("status");
-const input=document.getElementById("message");
+const statusText = document.getElementById("status");
+const input = document.getElementById("message");
 
-const JARVIS_URL="https://jarvis-brain.wegziscoolz.workers.dev/";
+const JARVIS_URL =
+ "https://jarvis-brain.wegziscoolz.workers.dev/";
 
-let jarvisHistory=[];
-let busy=false;
+let jarvisHistory = [];
+let busy = false;
+let currentAudio = null;
 
-function clock(){
- document.getElementById("clock").textContent=
- new Date().toLocaleTimeString();
+function clock() {
+ document.getElementById("clock").textContent =
+  new Date().toLocaleTimeString();
 }
-setInterval(clock,1000);
+setInterval(clock, 1000);
 clock();
 
-function speak(text){
- if(!("speechSynthesis" in window))return;
+async function speak(text, audioBase64) {
+ if (currentAudio) {
+  currentAudio.pause();
+  currentAudio = null;
+ }
+
+ if (audioBase64) {
+  let audioURL = null;
+
+  try {
+   const binary = atob(audioBase64);
+   const bytes = new Uint8Array(binary.length);
+
+   for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+   }
+
+   const blob = new Blob(
+    [bytes],
+    {type: "audio/mpeg"}
+   );
+
+   audioURL = URL.createObjectURL(blob);
+   currentAudio = new Audio(audioURL);
+
+   currentAudio.onended = () => {
+    URL.revokeObjectURL(audioURL);
+    currentAudio = null;
+    statusText.textContent =
+     "JARVIS AWAITING YOUR COMMAND";
+   };
+
+   currentAudio.onerror = () => {
+    URL.revokeObjectURL(audioURL);
+    currentAudio = null;
+    fallbackVoice(text);
+   };
+
+   statusText.textContent = "JARVIS SPEAKING";
+   await currentAudio.play();
+   return;
+
+  } catch (error) {
+   if (audioURL) URL.revokeObjectURL(audioURL);
+   currentAudio = null;
+   console.error("Fish Audio playback:", error);
+  }
+ }
+
+ fallbackVoice(text);
+}
+
+function fallbackVoice(text) {
+ if (!("speechSynthesis" in window)) {
+  statusText.textContent = "VOICE PLAYBACK UNAVAILABLE";
+  return;
+ }
 
  speechSynthesis.cancel();
 
- const utterance=new SpeechSynthesisUtterance(text);
- utterance.lang="en-US";
- utterance.rate=1;
+ const utterance =
+  new SpeechSynthesisUtterance(text);
 
- utterance.onstart=()=>{
-  statusText.textContent="JARVIS SPEAKING";
+ utterance.lang = navigator.language || "en-US";
+ utterance.rate = 1;
+
+ utterance.onstart = () => {
+  statusText.textContent = "JARVIS SPEAKING - BACKUP VOICE";
  };
 
- utterance.onend=()=>{
-  statusText.textContent="JARVIS AWAITING YOUR COMMAND";
+ utterance.onend = () => {
+  statusText.textContent =
+   "JARVIS AWAITING YOUR COMMAND";
  };
 
  speechSynthesis.speak(utterance);
 }
 
-async function sendMessage(){
- const message=input.value.trim();
+async function sendMessage() {
+ const message = input.value.trim();
 
- if(!message || busy)return;
+ if (!message || busy) return;
 
- input.value="";
- busy=true;
- statusText.textContent="JARVIS THINKING...";
+ input.value = "";
+ busy = true;
+ statusText.textContent = "JARVIS THINKING...";
 
- try{
-  const response=await fetch(JARVIS_URL,{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json"
+ try {
+  const response = await fetch(JARVIS_URL, {
+   method: "POST",
+   headers: {
+    "Content-Type": "application/json"
    },
-   body:JSON.stringify({
-    message:message,
-    history:jarvisHistory
+   body: JSON.stringify({
+    message: message,
+    history: jarvisHistory,
+    language: navigator.language || "unknown"
    })
   });
 
-  const data=await response.json();
+  const data = await response.json();
 
-  if(!response.ok){
-   throw new Error(data.error||"AI connection failed");
+  if (!response.ok) {
+   throw new Error(
+    data.error || "AI connection failed"
+   );
   }
 
-  if(!data.reply){
+  if (!data.reply) {
    throw new Error("JARVIS returned an empty response");
   }
 
-  const reply=data.reply;
+  const reply = data.reply;
 
   jarvisHistory.push(
-   {role:"user",text:message},
-   {role:"model",text:reply}
+   {role: "user", text: message},
+   {role: "model", text: reply}
   );
 
-  jarvisHistory=jarvisHistory.slice(-12);
+  jarvisHistory = jarvisHistory.slice(-12);
 
-  statusText.textContent=reply;
-  speak(reply);
+  statusText.textContent = reply;
 
- }catch(error){
-  statusText.textContent="CONNECTION ERROR: "+error.message;
- }finally{
-  busy=false;
+  if (data.audioError) {
+   console.error("Fish Audio:", data.audioError);
+  }
+
+  await speak(reply, data.audio);
+
+ } catch (error) {
+  statusText.textContent =
+   "CONNECTION ERROR: " + error.message;
+ } finally {
+  busy = false;
  }
 }
 
-function listen(){
- const Recognition=
-  window.SpeechRecognition||
+function listen() {
+ const Recognition =
+  window.SpeechRecognition ||
   window.webkitSpeechRecognition;
 
- if(!Recognition){
-  statusText.textContent="VOICE INPUT NOT SUPPORTED";
+ if (!Recognition) {
+  statusText.textContent =
+   "VOICE INPUT NOT SUPPORTED BY THIS BROWSER";
   return;
  }
 
- const recognition=new Recognition();
+ const recognition = new Recognition();
 
- recognition.lang="en-US";
- recognition.interimResults=false;
+ // Uses the device language.
+ // Browser-supported languages depend on the device.
+ recognition.lang = navigator.language || "en-US";
+ recognition.interimResults = false;
+ recognition.continuous = false;
 
- recognition.onstart=()=>{
-  statusText.textContent="LISTENING...";
+ recognition.onstart = () => {
+  statusText.textContent = "LISTENING...";
  };
 
- recognition.onresult=(event)=>{
-  input.value=event.results[0][0].transcript;
+ recognition.onresult = (event) => {
+  input.value = event.results[0][0].transcript;
   sendMessage();
  };
 
- recognition.onerror=()=>{
-  statusText.textContent="MICROPHONE ERROR";
+ recognition.onerror = (event) => {
+  statusText.textContent =
+   "MICROPHONE ERROR: " + event.error;
  };
 
- recognition.onend=()=>{
-  if(statusText.textContent==="LISTENING..."){
-   statusText.textContent="JARVIS AWAITING YOUR COMMAND";
+ recognition.onend = () => {
+  if (statusText.textContent === "LISTENING...") {
+   statusText.textContent =
+    "JARVIS AWAITING YOUR COMMAND";
   }
  };
 
  recognition.start();
 }
 
-input.addEventListener("keydown",event=>{
- if(event.key==="Enter"){
+input.addEventListener("keydown", event => {
+ if (event.key === "Enter") {
   sendMessage();
  }
 });
