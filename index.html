@@ -1,204 +1,242 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#000000">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JARVIS OS</title>
-
 <style>
-* { box-sizing: border-box; }
-
-html, body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  background: #000;
-  font-family: Arial, sans-serif;
-  overflow: hidden;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#020912;color:#00dfff;
+ font-family:Arial,sans-serif;overflow:hidden;
 }
-
-.dashboard {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.hud{
+ position:relative;width:100vw;height:100dvh;
+ background:radial-gradient(ellipse at center,#06243b 0%,#020b16 48%,#000 100%);
+ overflow:hidden;
 }
-
-.clock {
-  position: fixed;
-  top: 15px;
-  right: 18px;
-  color: #00d9ff;
-  font-size: 20px;
-  text-shadow: 0 0 12px #00d9ff;
+.grid{
+ position:absolute;inset:0;
+ background-image:linear-gradient(#00bfff12 1px,transparent 1px),
+ linear-gradient(90deg,#00bfff12 1px,transparent 1px);
+ background-size:35px 35px;
+ mask-image:radial-gradient(ellipse,black,transparent 80%);
 }
-
-.controls {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 92%;
-  max-width: 550px;
-  display: flex;
-  gap: 8px;
-  padding: 10px;
-  background: rgba(0, 15, 30, 0.9);
-  border: 1px solid #00cfff;
-  border-radius: 14px;
-  box-shadow: 0 0 18px #007bff;
+.top{
+ position:absolute;top:18px;width:100%;
+ text-align:center;letter-spacing:7px;
+ font-size:clamp(14px,3vw,24px);
+ text-shadow:0 0 15px #00dfff;
 }
-
-input {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: none;
-  outline: none;
-  color: white;
-  font-size: 15px;
+.time{
+ position:absolute;top:65px;left:20px;font-size:13px;
 }
-
-button {
-  background: #002d49;
-  color: #00eaff;
-  border: 1px solid #00cfff;
-  border-radius: 9px;
-  padding: 10px 13px;
-  font-size: 17px;
+.system{
+ position:absolute;top:65px;right:20px;
+ font-size:11px;text-align:right;
 }
-
-.status {
-  position: fixed;
-  bottom: 85px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #00eaff;
-  font-size: 13px;
-  text-shadow: 0 0 10px #00cfff;
-  text-align: center;
-  width: 90%;
+.core{
+ position:absolute;left:50%;top:46%;
+ width:min(65vw,340px);aspect-ratio:1;
+ transform:translate(-50%,-50%);
+ display:grid;place-items:center;
+}
+.ring{
+ position:absolute;inset:0;border-radius:50%;
+ border:1px solid #00cfff99;
+ box-shadow:0 0 18px #00aaff55,inset 0 0 18px #00aaff33;
+}
+.ring.one{inset:0;border-style:dashed;animation:spin 35s linear infinite}
+.ring.two{inset:9%;border-width:3px;border-top-color:transparent;animation:spin 12s linear infinite reverse}
+.ring.three{inset:19%;border-style:dotted;animation:spin 20s linear infinite}
+.ring.four{inset:28%;border-width:2px;border-bottom-color:transparent;animation:spin 8s linear infinite}
+.core-center{
+ width:35%;aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle,#baffff 0%,#00cfff 12%,#0874b8 35%,#00223d 70%,transparent 72%);
+ box-shadow:0 0 25px #00cfff,0 0 65px #008cff,inset 0 0 25px white;
+ animation:pulse 2s ease-in-out infinite;
+}
+.scan{
+ position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0 75%,#00dfff66 90%,transparent 100%);
+ animation:spin 5s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.12);filter:brightness(1.5)}}
+.side{
+ position:absolute;top:35%;width:22%;font-size:10px;
+ line-height:2;letter-spacing:1px;
+ text-shadow:0 0 8px #00dfff;
+}
+.left{left:12px}
+.right{right:12px;text-align:right}
+.line{
+ height:2px;background:#00dfff;
+ box-shadow:0 0 10px #00dfff;
+ margin:7px 0;width:100%;
+}
+.bottom{
+ position:absolute;bottom:100px;left:50%;
+ transform:translateX(-50%);
+ text-align:center;font-size:11px;letter-spacing:3px;
+ width:90%;
+}
+.visualizer{
+ display:flex;justify-content:center;align-items:center;
+ gap:5px;height:35px;margin:8px;
+}
+.visualizer span{
+ width:3px;height:8px;background:#00dfff;
+ box-shadow:0 0 8px #00dfff;
+ animation:wave .8s ease-in-out infinite alternate;
+}
+.visualizer span:nth-child(2n){animation-delay:.3s}
+.visualizer span:nth-child(3n){animation-delay:.5s}
+@keyframes wave{to{height:30px}}
+.controls{
+ position:absolute;bottom:20px;left:50%;
+ transform:translateX(-50%);
+ display:flex;gap:8px;width:92%;max-width:520px;
+ padding:9px;border:1px solid #00cfff;
+ background:#00101feF;border-radius:12px;
+ box-shadow:0 0 18px #007bff66;
+}
+input{
+ flex:1;min-width:0;background:transparent;
+ border:0;outline:0;color:white;font-size:14px;
+}
+button{
+ color:#00eaff;background:#002c48;
+ border:1px solid #00cfff;border-radius:8px;
+ padding:10px 14px;font-size:17px;
+}
+button:active{background:#006b91}
+.status{color:#8af5ff}
+@media(max-width:420px){
+ .side{font-size:8px;width:20%}
+ .core{width:65vw}
+ .top{letter-spacing:4px}
 }
 </style>
 </head>
-
 <body>
+<div class="hud">
+ <div class="grid"></div>
+ <div class="top">J.A.R.V.I.S</div>
+ <div class="time" id="clock">00:00:00</div>
+ <div class="system">SYSTEM ONLINE<br>SECURE CONNECTION</div>
 
-<img class="dashboard"
-src="./images%20(2).jpeg"
-alt="JARVIS Dashboard">
+ <div class="side left">
+  CORE SYSTEM
+  <div class="line"></div>
+  POWER: <span id="power">100</span>%<br>
+  NETWORK: ACTIVE<br>
+  SCANNER: ONLINE<br>
+  <div class="line"></div>
+  ENVIRONMENT<br>ANALYSIS READY
+ </div>
 
-<div class="clock" id="clock"></div>
+ <div class="side right">
+  NEURAL INTERFACE
+  <div class="line"></div>
+  PROCESSOR: READY<br>
+  MEMORY: ACTIVE<br>
+  VOICE: STANDBY<br>
+  <div class="line"></div>
+  JARVIS OS<br>VERSION 1.0
+ </div>
 
-<div class="status" id="status">
-JARVIS SYSTEM ONLINE
-</div>
+ <div class="core">
+  <div class="ring one"></div>
+  <div class="ring two"></div>
+  <div class="ring three"></div>
+  <div class="ring four"></div>
+  <div class="scan"></div>
+  <div class="core-center"></div>
+ </div>
 
-<div class="controls">
-<input id="message" placeholder="Talk to JARVIS...">
-<button onclick="listen()">🎤</button>
-<button onclick="sendMessage()">➤</button>
+ <div class="bottom">
+  <div class="visualizer" id="visualizer">
+   <span></span><span></span><span></span>
+   <span></span><span></span><span></span>
+   <span></span><span></span><span></span>
+   <span></span><span></span><span></span>
+  </div>
+  <div class="status" id="status">JARVIS AWAITING YOUR COMMAND</div>
+ </div>
+
+ <div class="controls">
+  <input id="message" placeholder="Speak to JARVIS...">
+  <button onclick="listen()">🎤</button>
+  <button onclick="sendMessage()">➤</button>
+ </div>
 </div>
 
 <script>
-const statusText = document.getElementById("status");
-const messageInput = document.getElementById("message");
+const statusText=document.getElementById("status");
+const input=document.getElementById("message");
 
-function updateClock() {
-  document.getElementById("clock").textContent =
-    new Date().toLocaleTimeString();
+function clock(){
+ document.getElementById("clock").textContent=
+ new Date().toLocaleTimeString();
+}
+setInterval(clock,1000);clock();
+
+function speak(text){
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ let utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="en-US";
+ utterance.rate=1;
+ utterance.onstart=()=>statusText.textContent="JARVIS SPEAKING";
+ utterance.onend=()=>statusText.textContent="JARVIS AWAITING YOUR COMMAND";
+ speechSynthesis.speak(utterance);
 }
 
-setInterval(updateClock, 1000);
-updateClock();
-
-function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    statusText.textContent = "Speech is not supported.";
-    return;
-  }
-
-  speechSynthesis.cancel();
-
-  const speech = new SpeechSynthesisUtterance(text);
-  speech.lang = "en-US";
-  speech.rate = 1;
-
-  speechSynthesis.speak(speech);
+function listen(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+  statusText.textContent="VOICE INPUT NOT SUPPORTED";
+  return;
+ }
+ const recognition=new Recognition();
+ recognition.lang="en-US";
+ recognition.onstart=()=>statusText.textContent="LISTENING...";
+ recognition.onresult=e=>{
+  input.value=e.results[0][0].transcript;
+  sendMessage();
+ };
+ recognition.onerror=()=>statusText.textContent="MICROPHONE ERROR";
+ recognition.start();
 }
 
-function listen() {
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+function sendMessage(){
+ let message=input.value.trim();
+ if(!message)return;
+ let text=message.toLowerCase();
+ let reply;
 
-  if (!SpeechRecognition) {
-    statusText.textContent =
-      "Voice recognition is not supported in this browser.";
-    return;
-  }
+ if(text.includes("hello")||text.includes("hi"))
+  reply="Hello. JARVIS systems are online.";
+ else if(text.includes("time"))
+  reply="The time is "+new Date().toLocaleTimeString();
+ else if(text.includes("date"))
+  reply="Today is "+new Date().toLocaleDateString();
+ else if(text.includes("your name"))
+  reply="I am JARVIS, your personal assistant.";
+ else if(text.includes("how are you"))
+  reply="All systems operational. Thank you for asking.";
+ else
+  reply="Command received. My artificial intelligence connection has not been configured yet.";
 
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
-
-  statusText.textContent = "LISTENING...";
-
-  recognition.onresult = function(event) {
-    messageInput.value =
-      event.results[0][0].transcript;
-    sendMessage();
-  };
-
-  recognition.onerror = function() {
-    statusText.textContent = "MICROPHONE ERROR";
-  };
-
-  recognition.onend = function() {
-    if (statusText.textContent === "LISTENING...") {
-      statusText.textContent = "JARVIS SYSTEM ONLINE";
-    }
-  };
-
-  recognition.start();
+ input.value="";
+ statusText.textContent=reply;
+ speak(reply);
 }
-
-function sendMessage() {
-  const message = messageInput.value.trim();
-
-  if (!message) return;
-
-  statusText.textContent = "PROCESSING...";
-
-  const text = message.toLowerCase();
-  let reply;
-
-  if (text.includes("hello") || text.includes("hi")) {
-    reply = "Hello. JARVIS is online.";
-  } else if (text.includes("time")) {
-    reply = "The time is " +
-      new Date().toLocaleTimeString();
-  } else if (text.includes("date")) {
-    reply = "Today is " +
-      new Date().toLocaleDateString();
-  } else if (text.includes("your name")) {
-    reply = "I am JARVIS, your personal assistant.";
-  } else {
-    reply = "I heard you say: " + message +
-      ". My AI connection has not been configured yet.";
-  }
-
-  statusText.textContent = reply;
-  speak(reply);
-  messageInput.value = "";
-}
-
-messageInput.addEventListener("keydown", function(event) {
-  if (event.key === "Enter") sendMessage();
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
 });
 </script>
-
 </body>
 </html>
